@@ -1,10 +1,10 @@
 # CUDA Memory Benchmark
 
-A learning-focused project to understand GPU memory hierarchy, bandwidth, and optimization techniques.
+GPU memory hierarchy, bandwidth, and optimization techniques.
 
-## 🎯 Learning Goals
+## Goals
 
-By completing this project, you will understand:
+This repo covers:
 - GPU memory hierarchy (Registers → Shared → L1 → L2 → Global/HBM)
 - Memory bandwidth theory and measurement
 - Memory access patterns and their performance impact
