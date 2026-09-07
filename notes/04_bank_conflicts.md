@@ -105,7 +105,7 @@ Add an extra column to break the stride-32 pattern:
 ## TODO: Hands-On Exercise
 
 We will measure bank conflict impact in:
-→ [04_bank_conflicts.cu](../src/04_bank_conflicts.cu)
+→ `src/04_bank_conflicts.cu` (planned)
 
 ## Summary
 

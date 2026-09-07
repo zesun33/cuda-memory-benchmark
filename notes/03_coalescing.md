@@ -82,7 +82,7 @@ __global__ void strided(float* data, int n, int stride) {
 ## TODO: Hands-On Exercise
 
 We will measure the impact of coalescing in:
-→ [02_memory_patterns.cu](../src/02_memory_patterns.cu)
+→ `src/02_memory_patterns.cu` (planned)
 
 ## Next Step
 
