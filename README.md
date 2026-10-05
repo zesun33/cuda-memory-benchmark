@@ -1,5 +1,26 @@
 # CUDA Memory Benchmark
 
+<!-- BEGIN GENERATED PROJECT GUIDE -->
+
+## Purpose and first steps
+
+Learn CUDA memory behavior through notes and a bandwidth exercise scaffold.
+
+**Who it is for:** CUDA learners studying memory access and bandwidth.
+
+**First task:** Read the memory-hierarchy notes, then implement the TODOs in the global-memory exercise.
+
+**What to expect:** An exercise framework to turn into a correctness-checked bandwidth measurement.
+
+**Current scope:** Notes and an incomplete CUDA exercise are present. Timing, allocation, and copy-kernel TODOs must be completed before it provides a bandwidth result.
+
+**Start here:** [Memory-hierarchy notes](notes/00_memory_hierarchy.md).
+
+**Related projects:** [cuda-gemm-optimization](https://github.com/zesun33/cuda-gemm-optimization), [kernel-forge](https://github.com/zesun33/kernel-forge).
+
+[Choose another project](https://github.com/zesun33/personal-projects/blob/main/GETTING_STARTED.md).
+<!-- END GENERATED PROJECT GUIDE -->
+
 GPU memory hierarchy, bandwidth, and optimization techniques.
 
 ## Goals
@@ -27,7 +48,7 @@ This repo covers:
 
 | # | File | Concept | Prereq Notes | Status |
 |---|------|---------|--------------|--------|
-| 1 | [01_global_memory_bw.cu](src/01_global_memory_bw.cu) | Measure global memory bandwidth | 0, 1 | done |
+| 1 | [01_global_memory_bw.cu](src/01_global_memory_bw.cu) | Measure global memory bandwidth | 0, 1 | exercise |
 | 2 | `src/02_memory_patterns.cu` | Sequential vs strided vs random | 1, 3 | planned |
 | 3 | `src/03_shared_memory_bw.cu` | Shared memory latency/bandwidth | 0, 4 | planned |
 | 4 | `src/04_bank_conflicts.cu` | Demonstrate bank conflict impact | 4 | planned |
@@ -42,6 +63,8 @@ This repo covers:
 
 ## Build & Run
 
+The current CUDA file is an exercise scaffold. The copy kernel, allocation, timing, and result checks contain TODOs. It builds a program that prints exercise guidance; complete and correctness-check these sections before reporting bandwidth. Choose your GPU architecture with `make ARCH=sm_XX`.
+
 ```bash
 # Build available kernels
 make all
@@ -50,11 +73,11 @@ make all
 ./bin/01_global_memory_bw
 ```
 
-## Expected Results
+## Learning outcomes after implementation
 
 After completing this project, you should be able to:
-- Measure ~80–90% of theoretical peak bandwidth for coalesced access
-- See ~10× slower performance for strided access
+- Measure bandwidth for a checked coalesced copy on your own GPU
+- Compare checked coalesced and strided access with recorded inputs and timings
 - Demonstrate bank conflict slowdown in shared memory
 - Generate a roofline plot for your GPU
 
