@@ -1,143 +1,67 @@
-/*
- * 01_global_memory_bw.cu - Global Memory Bandwidth Benchmark
- * 
- * LEARNING GOAL: Measure and understand GPU global memory bandwidth.
- * 
- * PREREQUISITES:
- * - Read notes/00_memory_hierarchy.md
- * - Read notes/01_bandwidth_theory.md
- * 
- * TODO: Implement this kernel step by step following the instructions below.
- */
-
+// Effective bandwidth counts one logical read and one logical write per element.
 #include <cuda_runtime.h>
-#include <stdio.h>
-#include <stdlib.h>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
 
-// ============================================================================
-// STEP 1: Understand the Goal
-// ============================================================================
-// We want to measure the maximum achievable memory bandwidth by performing
-// a simple operation: copying data from one array to another.
-// 
-// Bandwidth = (Read + Write bytes) / Time
-//           = (2 * N * sizeof(float)) / Time
-//
-// A good implementation should achieve ~80-90% of theoretical peak.
-// ============================================================================
+#define CUDA(op) do { cudaError_t e = (op); if (e != cudaSuccess) { \
+    std::fprintf(stderr, "%s: %s\n", #op, cudaGetErrorString(e)); std::exit(1); } } while (0)
 
-// ============================================================================
-// STEP 2: Implement the Kernel
-// ============================================================================
-// TODO: Complete this kernel
-// Each thread should copy one element from 'src' to 'dst'
-// Make sure threads access consecutive addresses (coalesced access)
-
-__global__ void copy_kernel(float* dst, const float* src, size_t n) {
-    // TODO: Calculate global thread index
-    // size_t idx = ???
-    
-    // TODO: Bounds check and copy
-    // if (idx < n) {
-    //     dst[idx] = src[idx];
-    // }
-    
-    // YOUR CODE HERE
+__global__ void copy_kernel(float *dst, const float *src, size_t n, unsigned stride) {
+    const size_t i = size_t(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (i < n) dst[i] = src[i * stride];
 }
 
-// ============================================================================
-// STEP 3: Implement with Different Block Sizes
-// ============================================================================
-// TODO: Does block size affect bandwidth? Try different values.
-
-void run_bandwidth_test(size_t n, int block_size) {
-    // TODO: Allocate device memory
-    // float *d_src, *d_dst;
-    // cudaMalloc(&d_src, n * sizeof(float));
-    // cudaMalloc(&d_dst, n * sizeof(float));
-    
-    // TODO: Initialize source array on device
-    // (Hint: use cudaMemset or a simple init kernel)
-    
-    // TODO: Calculate grid size
-    // int grid_size = (n + block_size - 1) / block_size;
-    
-    // TODO: Create CUDA events for timing
-    // cudaEvent_t start, stop;
-    // cudaEventCreate(&start);
-    // cudaEventCreate(&stop);
-    
-    // TODO: Warmup run (important for accurate timing!)
-    
-    // TODO: Timed run
-    // cudaEventRecord(start);
-    // copy_kernel<<<grid_size, block_size>>>(d_dst, d_src, n);
-    // cudaEventRecord(stop);
-    // cudaEventSynchronize(stop);
-    
-    // TODO: Calculate and print bandwidth
-    // float ms;
-    // cudaEventElapsedTime(&ms, start, stop);
-    // float bytes = 2.0f * n * sizeof(float);  // Read + Write
-    // float bandwidth_GBps = (bytes / 1e9) / (ms / 1000);
-    // printf("Block size: %d, Bandwidth: %.2f GB/s\n", block_size, bandwidth_GBps);
-    
-    // TODO: Cleanup
-    // cudaFree(d_src);
-    // cudaFree(d_dst);
-    // cudaEventDestroy(start);
-    // cudaEventDestroy(stop);
-    
-    printf("TODO: Implement this function!\n");
-}
-
-// ============================================================================
-// STEP 4: Main Function
-// ============================================================================
-
-int main(int argc, char** argv) {
-    printf("=============================================================\n");
-    printf("Global Memory Bandwidth Benchmark\n");
-    printf("=============================================================\n");
-    
-    // Default size: 256 MB of floats
-    size_t n = 64 * 1024 * 1024;  // 64M floats = 256 MB
-    
-    if (argc > 1) {
-        n = atoi(argv[1]) * 1024 * 1024;
+static void run(size_t n, unsigned block, unsigned stride) {
+    const unsigned grid = (n + block - 1) / block;
+    const size_t count = n * stride;
+    std::vector<float> input(count), output(n + block);
+    for (size_t i = 0; i < count; ++i) input[i] = float((i * 16777619u) % 16777213u);
+    float *src, *dst;
+    CUDA(cudaMalloc(&src, count * sizeof(float)));
+    CUDA(cudaMalloc(&dst, output.size() * sizeof(float)));
+    CUDA(cudaMemcpy(src, input.data(), count * sizeof(float), cudaMemcpyHostToDevice));
+    CUDA(cudaMemset(dst, 0xff, output.size() * sizeof(float)));
+    for (int i=0; i<5; ++i) copy_kernel<<<grid,block>>>(dst,src,n,stride);
+    CUDA(cudaGetLastError());
+    cudaEvent_t start, stop;
+    CUDA(cudaEventCreate(&start));
+    CUDA(cudaEventCreate(&stop));
+    std::vector<float> times(15);
+    for (auto &ms : times) {
+        CUDA(cudaEventRecord(start));
+        for (int i=0; i<10; ++i) copy_kernel<<<grid,block>>>(dst,src,n,stride);
+        CUDA(cudaGetLastError());
+        CUDA(cudaEventRecord(stop));
+        CUDA(cudaEventSynchronize(stop));
+        CUDA(cudaEventElapsedTime(&ms,start,stop));
+        ms /= 10;
+        if (!(ms > 0 && std::isfinite(ms))) std::exit(2);
     }
-    
-    printf("Array size: %zu floats (%.2f MB)\n", n, n * sizeof(float) / 1e6);
-    printf("\n");
-    
-    // TODO: Query GPU properties
-    // cudaDeviceProp prop;
-    // cudaGetDeviceProperties(&prop, 0);
-    // printf("GPU: %s\n", prop.name);
-    // printf("Theoretical bandwidth: %.2f GB/s\n", 
-    //        2.0 * prop.memoryClockRate * (prop.memoryBusWidth / 8) / 1e6);
-    
-    // TODO: Test different block sizes
-    printf("\nTesting different block sizes:\n");
-    int block_sizes[] = {32, 64, 128, 256, 512, 1024};
-    for (int i = 0; i < 6; i++) {
-        run_bandwidth_test(n, block_sizes[i]);
+    CUDA(cudaMemcpy(output.data(), dst, output.size()*sizeof(float), cudaMemcpyDeviceToHost));
+    for (size_t i=0; i<output.size(); ++i) {
+        if (i<n ? output[i] != input[i*stride] : !std::isnan(output[i])) {
+            std::fprintf(stderr,"Mismatch or guard overwritten at %zu\n",i);
+            std::exit(3);
+        }
     }
-    
-    return 0;
+    int sample=0;
+    for (float ms : times)
+        std::printf("%zu,%u,%u,%d,%.9g,%.6f\n",n,block,stride,++sample,ms,2.0*n*sizeof(float)/ms/1e6);
+    CUDA(cudaEventDestroy(start));
+    CUDA(cudaEventDestroy(stop));
+    CUDA(cudaFree(src));
+    CUDA(cudaFree(dst));
 }
 
-// ============================================================================
-// EXPECTED RESULTS (approximate)
-// ============================================================================
-// On RTX 4090 (theoretical ~1008 GB/s):
-//   - Block 32:  ~600-700 GB/s (suboptimal)
-//   - Block 128: ~850-900 GB/s (good)
-//   - Block 256: ~850-900 GB/s (good)
-//   - Block 512: ~850-900 GB/s (good)
-//
-// Questions to consider:
-// 1. Why does block size 32 have lower bandwidth?
-// 2. Why don't we reach 100% of theoretical?
-// 3. What if we use strided access instead of coalesced?
-// ============================================================================
+int main() {
+    CUDA(cudaSetDevice(0));
+    cudaDeviceProp prop;
+    CUDA(cudaGetDeviceProperties(&prop,0));
+    std::fprintf(stderr,"%s visible device 0, L2 %d bytes\n",prop.name,prop.l2CacheSize);
+    std::puts("elements,threads,read_stride,sample,ms,logical_GB_s");
+    for (size_t n : {1u,257u,32771u,4194307u})
+        for (unsigned stride : {1u,2u,4u,8u})
+            for (unsigned block : {128u,256u}) run(n,block,stride);
+}
