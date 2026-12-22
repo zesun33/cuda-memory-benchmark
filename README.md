@@ -2,19 +2,17 @@
 
 <!-- BEGIN GENERATED PROJECT GUIDE -->
 
-## Purpose and first steps
+## CUDA memory bandwidth
 
-Measure checked CUDA copy bandwidth versus stride.
+Measure how source stride affects GPU copy bandwidth with contiguous writes.
 
-**Who it is for:** CUDA learners studying memory access and bandwidth.
+The benchmark checks the output and a guard region before recording 480 timings across 32 configurations.
 
-**First task:** Inspect the recorded sample groups and run the benchmark with a selected GPU.
+On an RTX A5000, increasing stride from 1 to 8 reduced median logical bandwidth from 591.48 to 138.55 GB/s for 4,194,307 values and 256-thread blocks.
 
-**What to expect:** 480 raw timings spanning four sizes, four strides and two block sizes.
+[Bandwidth measurements and raw data](results/2026-12-22-rtx-a5000/README.md)
 
-**Current scope:** The run checks all outputs and a guard region for 32 configurations on an RTX A5000. Rates count logical bytes.
-
-**Start here:** [Bandwidth results](results/2026-12-22-rtx-a5000/README.md).
+Compare the 256-thread runs at a fixed length of 4,194,307 values.
 
 **Related projects:** [cuda-gemm-optimization](https://github.com/zesun33/cuda-gemm-optimization), [kernel-forge](https://github.com/zesun33/kernel-forge).
 
